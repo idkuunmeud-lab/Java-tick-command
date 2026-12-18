@@ -4,7 +4,11 @@
 namespace pl::mod { class ModContext; }
 
 extern "C" __attribute__((visibility("default")))
-bool PLMod_Load(JavaVM*, const void*) { return tickcommand::Runtime::get().load(); }
+bool PLMod_Load(JavaVM*, const void*) {
+    // LeviLauncher can load the native mod before libminecraftpe.so is ready.
+    // Do not scan Minecraft or resolve game signatures during the loader phase.
+    return true;
+}
 
 extern "C" __attribute__((visibility("default")))
 bool PLMod_Enable() { return tickcommand::Runtime::get().enable(); }
