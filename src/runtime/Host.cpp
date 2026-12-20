@@ -7,8 +7,8 @@ bool Host::connect() {
     if (hook && unhook) return true;
     handle = dlopen("libpreloader.so", RTLD_NOW | RTLD_NOLOAD);
     if (!handle) { log(ANDROID_LOG_ERROR, "libpreloader.so unavailable: %s", dlerror()); return false; }
-    hook = reinterpret_cast<Hook>(dlsym(handle, "_ZN2pl6memory4hookEPvS1_PS1_NS0_12HookPriorityE"));
-    unhook = reinterpret_cast<Unhook>(dlsym(handle, "_ZN2pl6memory6unhookEPvS1_"));
+    hook = reinterpret_cast<Hook>(dlsym(handle, "_ZN2pl6memory4hookEPvS2_PS2_NS0_12HookPriorityE"));
+    unhook = reinterpret_cast<Unhook>(dlsym(handle, "_ZN2pl6memory6unhookEPvS2_"));
     if (hook && unhook) { log(ANDROID_LOG_INFO, "preloader hook API connected"); return true; }
     log(ANDROID_LOG_ERROR, "preloader hook API exports unavailable");
     dlclose(handle);
