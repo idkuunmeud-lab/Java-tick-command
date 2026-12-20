@@ -1,6 +1,6 @@
 {
   "type": "preload-native",
-  "name": "TickCommand",
+  "name": "Tick Fixed",
   "author": "MrPokeG, Lavish Thakur",
   "description": "Java-style tick controls for local Minecraft Bedrock worlds.",
   "version": "1.0.5",
