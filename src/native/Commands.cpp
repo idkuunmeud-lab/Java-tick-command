@@ -83,7 +83,7 @@ CommandInjection injectCommands(void* packet) {
     Definition command;
     command.name = "tick";
     command.description = "Query or control ticking in a local world";
-    command.flags = (1u << 1u) | (1u << 3u) | (1u << 5u) | (1u << 7u);
+    command.flags = 0x0080u; // NOT_CHEAT: allow the client to send this command when cheats are disabled.
     const auto parameter = [](std::string name, std::uint32_t type, bool optional = false) {
         Parameter result;
         result.name = std::move(name);
@@ -98,8 +98,8 @@ CommandInjection injectCommands(void* packet) {
         command.overloads.emplace_back(std::move(entry));
     };
     overload({parameter("action", simple)});
-    overload({parameter("rate", rate), parameter("rate", 0x100002u)});
-    overload({parameter("step", step), parameter("time", 0x100046u, true)});
+    overload({parameter("rate", rate), parameter("rate", 0x100003u)});
+    overload({parameter("step", step), parameter("time", 0x100003u, true)});
     overload({parameter("step", step), parameter("stop", stop)});
     overload({parameter("sprint", sprint), parameter("time", 0x100046u, true)});
     overload({parameter("sprint", sprint), parameter("stop", stop)});
