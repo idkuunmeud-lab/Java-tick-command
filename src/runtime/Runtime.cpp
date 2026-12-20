@@ -936,28 +936,30 @@ void Runtime::sendCommand(void* sender, void* packet) {
 }
 
 void Runtime::availableCommands(void* dispatcher, void* identifier, void* callback, std::shared_ptr<void>& packet) {
-    const auto getId = packet ? method<int (*)(const void*)>(packet.get(), layout::PacketIdSlot) : nullptr;
-    const auto packetId = getId ? getId(packet.get()) : -1;
+    // This detour is installed on the handler obtained specifically from packet factory ID 76.
+    // Do not call Packet::getId here: the handler dispatch route already identifies this packet,
+    // and depending on a guessed Packet vtable slot can silently suppress registration.
     static std::atomic<std::uint32_t> observedPackets{};
+    const bool enabled = active.load(std::memory_order_acquire);
     if (observedPackets.fetch_add(1, std::memory_order_relaxed) < 12) {
-        log(ANDROID_LOG_INFO, "Tick Fixed packet-handler callback reached packet=%p id=%d active=%d",
-            packet.get(), packetId, active.load(std::memory_order_acquire));
+        log(ANDROID_LOG_INFO, "Tick Fixed AvailableCommands handler reached packet=%p active=%d",
+            packet.get(), enabled);
     }
-    if (active.load(std::memory_order_acquire) && packetId == 76) {
+    if (enabled && packet) {
         try {
             const auto result = injectCommands(packet.get());
-            log(ANDROID_LOG_INFO, "AvailableCommands injection result=%u", static_cast<unsigned>(result));
+            log(ANDROID_LOG_INFO, "Tick Fixed AvailableCommands injection result=%u", static_cast<unsigned>(result));
             commandCollision.store(result == CommandInjection::Existing, std::memory_order_release);
             if (result == CommandInjection::Added)
-                feedback({"Tick Fixed: AvailableCommands intercepted; /tick registration added.", true, 0});
+                feedback({"Tick Fixed: /tick registration added.", true, 0});
             else if (result == CommandInjection::Existing)
                 feedback({"Another command already owns /tick; Tick Fixed is inactive in this session.", false, 0});
             else if (result == CommandInjection::Invalid)
-                feedback({"Tick Fixed: AvailableCommands intercepted, but packet layout validation failed.", false, 0});
+                feedback({"Tick Fixed: AvailableCommands packet layout validation failed.", false, 0});
             else if (result == CommandInjection::Repeated)
                 feedback({"Tick Fixed: /tick registration was already added.", true, 0});
         } catch (...) {
-            log(ANDROID_LOG_ERROR, "AvailableCommands injection threw an exception");
+            log(ANDROID_LOG_ERROR, "Tick Fixed AvailableCommands injection threw an exception");
             feedback({"Tick Fixed: command registration threw an exception.", false, 0});
         }
     }
