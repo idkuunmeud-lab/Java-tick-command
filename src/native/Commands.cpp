@@ -101,7 +101,7 @@ CommandInjection injectCommands(void* packet) {
     overload({parameter("rate", rate), parameter("rate", 0x100003u)});
     overload({parameter("step", step), parameter("time", 0x100003u, true)});
     overload({parameter("step", step), parameter("stop", stop)});
-    overload({parameter("sprint", sprint), parameter("time", 0x100046u, true)});
+    overload({parameter("sprint", sprint), parameter("time", 0x100003u, true)});
     overload({parameter("sprint", sprint), parameter("stop", stop)});
     extendedCommands.emplace_back(std::move(command));
     values.swap(extendedValues);
