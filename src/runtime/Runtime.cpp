@@ -937,15 +937,28 @@ void Runtime::sendCommand(void* sender, void* packet) {
 
 void Runtime::availableCommands(void* dispatcher, void* identifier, void* callback, std::shared_ptr<void>& packet) {
     const auto getId = packet ? method<int (*)(const void*)>(packet.get(), layout::PacketIdSlot) : nullptr;
-    if (active.load(std::memory_order_acquire) && getId && getId(packet.get()) == 76) {
+    const auto packetId = getId ? getId(packet.get()) : -1;
+    static std::atomic<std::uint32_t> observedPackets{};
+    if (observedPackets.fetch_add(1, std::memory_order_relaxed) < 12) {
+        log(ANDROID_LOG_INFO, "Tick Fixed packet-handler callback reached packet=%p id=%d active=%d",
+            packet.get(), packetId, active.load(std::memory_order_acquire));
+    }
+    if (active.load(std::memory_order_acquire) && packetId == 76) {
         try {
             const auto result = injectCommands(packet.get());
             log(ANDROID_LOG_INFO, "AvailableCommands injection result=%u", static_cast<unsigned>(result));
             commandCollision.store(result == CommandInjection::Existing, std::memory_order_release);
-            if (result == CommandInjection::Existing) feedback({"Another command already owns /tick; Tick Command is inactive in this session.", false, 0});
+            if (result == CommandInjection::Added)
+                feedback({"Tick Fixed: AvailableCommands intercepted; /tick registration added.", true, 0});
+            else if (result == CommandInjection::Existing)
+                feedback({"Another command already owns /tick; Tick Fixed is inactive in this session.", false, 0});
+            else if (result == CommandInjection::Invalid)
+                feedback({"Tick Fixed: AvailableCommands intercepted, but packet layout validation failed.", false, 0});
+            else if (result == CommandInjection::Repeated)
+                feedback({"Tick Fixed: /tick registration was already added.", true, 0});
         } catch (...) {
             log(ANDROID_LOG_ERROR, "AvailableCommands injection threw an exception");
-            feedback({"Tick command suggestions could not be added.", false, 0});
+            feedback({"Tick Fixed: command registration threw an exception.", false, 0});
         }
     }
     dispatchOriginal(dispatcher, identifier, callback, packet);
